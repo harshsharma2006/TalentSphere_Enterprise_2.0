@@ -6,7 +6,10 @@ Handles College Admin Student Directory, College Student Portal, and High School
 import streamlit as st
 import pandas as pd
 from ui.theme import THEME
-from ui.components import page_header, stat_row, metric_card, profile_card, empty_state
+from ui.components import (
+    page_header, stat_row, metric_card, profile_card, empty_state,
+    recent_activity_feed, quick_acceleration_cards
+)
 from services.student_service import StudentService
 from services.report_service import ReportService
 from ai_engine.career_recommender import CareerRecommender
@@ -114,6 +117,37 @@ def render_college_student_portal(current_user: dict):
             metric_card("ATS Resume Hygiene", "85%", "Verified keyword match", "file_text", THEME["success"])
         with col_m3:
             metric_card("Mock Interviews", "82%", "STAR communication score", "users", THEME["dark_blue"])
+
+        st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
+        quick_acceleration_cards([
+            {
+                "title": "📄 ATS Resume Studio",
+                "desc": "Run weighted TF-IDF ATS diagnostics & rewrite bullets using the AI STAR Optimizer.",
+                "button_label": "Open Resume & ATS AI",
+                "nav_id": "resume",
+                "accent": THEME["primary"],
+            },
+            {
+                "title": "🎯 AI Mock Interview Simulator",
+                "desc": "Practice technical & behavioral interviews with instant concept & STAR feedback.",
+                "button_label": "Open Practice & Interviews",
+                "nav_id": "assessments",
+                "accent": THEME["success"],
+            },
+            {
+                "title": "🧭 Target Career Tracks",
+                "desc": "Diagnose skill gaps and generate a 90-day placement roadmap with AI Mentor.",
+                "button_label": "Open Career Tracks",
+                "nav_id": "career",
+                "accent": THEME["dark_blue"],
+            },
+        ], key_prefix="std_accel")
+
+        fallback_events = [
+            {"tag": "READINESS", "title": f"Campus Placement Readiness Index at {readiness}%", "timestamp": "Current", "variant": "green"},
+            {"tag": "ACADEMIC", "title": f"Enrolled in {student.get('degree_program', 'B.Tech CS') if student else 'B.Tech CS'}", "timestamp": "Verified", "variant": "blue"},
+        ]
+        recent_activity_feed(current_user["id"], fallback_items=fallback_events)
 
     with tab2:
         st.subheader("Target Industry Roles")

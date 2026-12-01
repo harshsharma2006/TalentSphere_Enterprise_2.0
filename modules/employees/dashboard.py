@@ -5,8 +5,12 @@ Handles HR Admin Employee Directory and Employee Self-Service Dashboard.
 
 import streamlit as st
 import pandas as pd
+import plotly.express as px
 from ui.theme import THEME
-from ui.components import page_header, stat_row, metric_card, profile_card, empty_state
+from ui.components import (
+    page_header, stat_row, metric_card, profile_card, empty_state,
+    recent_activity_feed, quick_acceleration_cards
+)
 from services.employee_service import EmployeeService
 from services.performance_service import PerformanceService
 from services.career_service import CareerService
@@ -36,7 +40,7 @@ def render_hr_employee_management(current_user: dict):
 
     st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
 
-    tab1, tab2, tab3 = st.tabs(["Employee Directory", "Add New Employee", "Export Talent Reports"])
+    tab1, tab2, tab3, tab4 = st.tabs(["Employee Directory", "Add New Employee", "Bulk CSV Import", "Export Talent Reports"])
 
     with tab1:
         st.subheader("Workforce Records")
@@ -52,6 +56,20 @@ def render_hr_employee_management(current_user: dict):
                 df = df[df["full_name"].str.lower().str.contains(term) | df["designation"].str.lower().str.contains(term) | df["department"].str.lower().str.contains(term)]
 
             st.dataframe(df[avail], use_container_width=True, hide_index=True)
+
+            if departments:
+                st.markdown("#### Department Headcount Distribution")
+                dept_df = pd.DataFrame([{"Department": d["name"], "Employees": d.get("employee_count", 0)} for d in departments])
+                fig = px.bar(
+                    dept_df, x="Department", y="Employees",
+                    color="Department",
+                    color_discrete_sequence=["#2563EB", "#007CC3", "#059669", "#D97706", "#1E40AF"]
+                )
+                fig.update_layout(
+                    showlegend=False, height=280, margin=dict(l=10, r=10, t=10, b=10),
+                    plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)"
+                )
+                st.plotly_chart(fig, use_container_width=True)
         else:
             empty_state("No Employees Found", "Add employee records or seed demo data.")
 
@@ -97,6 +115,51 @@ def render_hr_employee_management(current_user: dict):
                         st.error(f"Error: {str(e)}")
 
     with tab3:
+        st.subheader("Bulk Employee Dataset Upload (CSV)")
+        st.write("Upload a CSV file containing `employee_code`, `first_name`, `last_name`, `email`, `designation`, and optional `department_code` (`ENG`, `DS`, `HR`, `FIN`, `PROD`).")
+        sample_csv = "employee_code,first_name,last_name,email,designation,department_code\nEMP-1002,Priya,Nair,priya.nair@talentsphere.local,Cloud DevOps Engineer,ENG\nEMP-1003,Rohan,Mehta,rohan.mehta@talentsphere.local,Data Scientist,DS\n"
+        st.download_button("⬇️ Download Sample CSV Template", data=sample_csv, file_name="talentsphere_employee_template.csv", mime="text/csv")
+
+        csv_file = st.file_uploader("Upload Employee CSV", type=["csv"], key="bulk_emp_csv")
+        if csv_file is not None:
+            try:
+                import_df = pd.read_csv(csv_file)
+                st.dataframe(import_df.head(10), use_container_width=True, hide_index=True)
+                if st.button("🚀 Import Employees into Directory", type="primary"):
+                    dept_by_code = {d["code"].upper(): d["id"] for d in departments}
+                    default_dept_id = departments[0]["id"] if departments else None
+                    created, skipped = 0, 0
+                    for _, row in import_df.iterrows():
+                        def _clean_cell(col_name):
+                            val = row.get(col_name, "")
+                            return "" if pd.isna(val) else str(val).strip()
+
+                        code = _clean_cell("employee_code")
+                        desig = _clean_cell("designation")
+                        if not code or not desig:
+                            skipped += 1
+                            continue
+                        d_code = _clean_cell("department_code").upper()
+                        try:
+                            EmployeeService.create_employee(
+                                user_id=0,
+                                employee_code=code,
+                                designation=desig,
+                                department_id=dept_by_code.get(d_code, default_dept_id),
+                                first_name=_clean_cell("first_name"),
+                                last_name=_clean_cell("last_name"),
+                                email=_clean_cell("email")
+                            )
+                            created += 1
+                        except Exception:
+                            skipped += 1
+                    st.success(f"Bulk import finished: {created} employee(s) added, {skipped} skipped (duplicates or incomplete rows).")
+                    if created > 0:
+                        st.rerun()
+            except Exception as ex:
+                st.error(f"Could not parse CSV: {ex}")
+
+    with tab4:
         st.subheader("Executive Talent Reports")
         st.write("Generate and download confidential PDF talent records or export CSV files for enterprise HRIS systems.")
 
@@ -198,3 +261,34 @@ def render_employee_self_service(current_user: dict):
                 """, unsafe_allow_html=True)
         else:
             st.info("No active career goals saved yet. Navigate to Career Planning to set a roadmap.")
+
+    st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
+    quick_acceleration_cards([
+        {
+            "title": "📄 AI Resume Bullet Optimizer",
+            "desc": "Transform plain responsibilities into high-impact STAR statements & verify ATS alignment.",
+            "button_label": "Open Resume Optimizer",
+            "nav_id": "resume",
+            "accent": THEME["primary"],
+        },
+        {
+            "title": "🧭 90-Day Career Coach",
+            "desc": "Run skill-gap diagnostics and generate phased 30/60/90-day promotion blueprints.",
+            "button_label": "Open Career Growth",
+            "nav_id": "career",
+            "accent": THEME["dark_blue"],
+        },
+        {
+            "title": "📚 Learning Academy",
+            "desc": "Enroll in verified technical and leadership courses aligned with your KPI goals.",
+            "button_label": "Open Learning Academy",
+            "nav_id": "learning",
+            "accent": THEME["success"],
+        },
+    ], key_prefix="emp_accel")
+
+    fallback_events = [
+        {"tag": "GOAL", "title": f"Tracking {len(goals)} active KPI goal(s)", "timestamp": "Active Cycle", "variant": "blue"},
+        {"tag": "PROFILE", "title": f"Verified Employee Record ({emp.get('employee_code', 'EMP-1001') if emp else 'EMP-1001'})", "timestamp": "Verified", "variant": "green"},
+    ]
+    recent_activity_feed(current_user["id"], fallback_items=fallback_events)

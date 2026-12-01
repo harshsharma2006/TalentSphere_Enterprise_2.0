@@ -5,6 +5,7 @@ Platform management, user administration, organization metrics, and database aud
 
 import streamlit as st
 import pandas as pd
+import plotly.express as px
 from ui.theme import THEME
 from ui.components import page_header, stat_row, metric_card, empty_state, badge
 from services.auth_service import AuthService
@@ -63,6 +64,16 @@ def render_admin_dashboard(current_user: dict):
                 filtered = filtered[filtered["role"] == role_filter]
 
             st.dataframe(filtered[available_cols], use_container_width=True, hide_index=True)
+
+            st.markdown("#### Platform Role Distribution")
+            role_counts = df_users["role"].value_counts().reset_index()
+            role_counts.columns = ["Role", "Users"]
+            fig_roles = px.pie(
+                role_counts, values="Users", names="Role", hole=0.52,
+                color_discrete_sequence=["#2563EB", "#007CC3", "#059669", "#D97706", "#1E40AF", "#64748B"]
+            )
+            fig_roles.update_layout(height=270, margin=dict(l=10, r=10, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)")
+            st.plotly_chart(fig_roles, use_container_width=True)
 
             # User Action Card
             st.markdown("#### User Actions")

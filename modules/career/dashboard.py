@@ -62,13 +62,52 @@ def render_career_module(current_user: dict):
 
         if "skill_gap_result" in st.session_state:
             res = st.session_state["skill_gap_result"]
+            role_label = st.session_state.get("target_role_name", "Target Role")
+            readiness = res["readiness_percentage"]
+            badge_cls = "ts-badge-green" if readiness >= 75 else ("ts-badge-yellow" if readiness >= 50 else "ts-badge-red")
+
+            rows_html = ""
+            for sk in res.get("matched_skills", []):
+                rows_html += (
+                    f"<tr>"
+                    f"<td style='font-weight:600;'>{sk}</td>"
+                    f"<td>Verified / Self-Reported</td>"
+                    f"<td><span class='ts-badge ts-badge-green'>Matched</span></td>"
+                    f"<td>Ready for Target Role</td>"
+                    f"</tr>"
+                )
+            for sk in res.get("missing_skills", []):
+                rows_html += (
+                    f"<tr>"
+                    f"<td style='font-weight:600;'>{sk}</td>"
+                    f"<td>Gap Identified</td>"
+                    f"<td><span class='ts-badge ts-badge-red'>Missing Skill</span></td>"
+                    f"<td>Recommended in 90-Day Plan</td>"
+                    f"</tr>"
+                )
+
             st.markdown(f"""
             <div class="ts-card" style="border-left: 4px solid {THEME['primary']};">
-                <h3>Readiness Fit: {res['readiness_percentage']}%</h3>
-                <p><strong>Matched Skills:</strong> {', '.join(res['matched_skills']) if res['matched_skills'] else 'None'}</p>
-                <p style="color: {THEME['danger']};"><strong>Missing Skills:</strong> {', '.join(res['missing_skills']) if res['missing_skills'] else 'Fully Qualified!'}</p>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+                    <h3 style="margin:0;">Skill Gap Snapshot • {role_label}</h3>
+                    <span class="ts-badge {badge_cls}">Readiness Fit: {readiness}%</span>
+                </div>
+                <table class="dataframe">
+                    <thead>
+                        <tr>
+                            <th>Required Competency</th>
+                            <th>Current Baseline</th>
+                            <th>Status</th>
+                            <th>Next Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>{rows_html}</tbody>
+                </table>
             </div>
             """, unsafe_allow_html=True)
+
+            if res.get("missing_skills"):
+                st.info(f"💡 Tip: Switch to the **AI Career Coach** tab and generate a 90-Day Blueprint for `{', '.join(res['missing_skills'])}`.")
 
     with tab3:
         st.subheader("90-Day AI Career Growth Blueprint")

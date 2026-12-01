@@ -116,3 +116,75 @@ def empty_state(title: str, message: str, icon_name: str = "search"):
 def badge(text: str, variant: str = "blue") -> str:
     """Returns HTML for inline status badge."""
     return f'<span class="ts-badge ts-badge-{variant}">{text}</span>'
+
+def recent_activity_feed(user_id: int, fallback_items: list = None):
+    """Renders a compact Recent Activities timeline card for the active user."""
+    from database.session import get_db_session
+    from database.models.user import ActivityLog
+
+    events = []
+    try:
+        with get_db_session() as db:
+            logs = (
+                db.query(ActivityLog)
+                .filter(ActivityLog.user_id == user_id)
+                .order_by(ActivityLog.created_at.desc())
+                .limit(5)
+                .all()
+            )
+            for l in logs:
+                events.append({
+                    "tag": (l.action or "EVENT").split("_")[0][:8].upper(),
+                    "title": l.details or l.action,
+                    "timestamp": l.created_at.strftime("%Y-%m-%d %H:%M") if l.created_at else "Recent",
+                    "variant": "green" if "SUCCESS" in (l.action or "") else "blue",
+                })
+    except Exception:
+        pass
+
+    if fallback_items:
+        for item in fallback_items:
+            if len(events) >= 5:
+                break
+            events.append(item)
+
+    if not events:
+        return
+
+    rows_html = "".join([
+        f'<div style="display:flex; justify-content:space-between; align-items:flex-start; padding:0.55rem 0; border-bottom:1px solid #F1F5F9;">'
+        f'<div style="display:flex; align-items:flex-start; gap:0.65rem;">'
+        f'<span class="ts-badge ts-badge-{e.get("variant", "blue")}" style="font-size:0.7rem; padding:0.15rem 0.5rem;">{e.get("tag", "INFO")}</span>'
+        f'<span style="font-size:0.875rem; color:#1E293B; font-weight:500;">{e.get("title", "")}</span>'
+        f'</div>'
+        f'<span style="font-size:0.75rem; color:#64748B; white-space:nowrap; margin-left:0.5rem;">{e.get("timestamp", "")}</span>'
+        f'</div>'
+        for e in events[:5]
+    ])
+
+    st.markdown(f"""
+    <div class="ts-card">
+        <h4 style="margin: 0 0 0.65rem 0; color: #0F2D59;">🕒 Recent Activities</h4>
+        {rows_html}
+    </div>
+    """, unsafe_allow_html=True)
+
+def quick_acceleration_cards(cards: list, key_prefix: str = "accel"):
+    """
+    Renders a row of AI & Career Acceleration CTA cards with 1-click module routing.
+    cards: list of dicts with keys: title, desc, button_label, nav_id, accent (optional)
+    """
+    st.markdown("#### ✨ Career Growth & AI Acceleration Tools")
+    cols = st.columns(len(cards))
+    for idx, (col, card) in enumerate(zip(cols, cards)):
+        accent = card.get("accent", THEME["primary"])
+        with col:
+            st.markdown(f"""
+            <div class="ts-card" style="border-left: 4px solid {accent} !important; min-height: 125px; margin-bottom: 0.6rem;">
+                <div style="font-weight: 700; font-size: 1rem; color: #0F2D59; margin-bottom: 0.35rem;">{card['title']}</div>
+                <div style="font-size: 0.85rem; color: #475569; line-height: 1.45;">{card['desc']}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            if st.button(card["button_label"], key=f"{key_prefix}_{idx}_{card['nav_id']}", use_container_width=True):
+                st.session_state["nav_selection"] = card["nav_id"]
+                st.rerun()

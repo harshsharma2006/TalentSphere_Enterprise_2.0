@@ -25,6 +25,20 @@ ROLE_BADGE_CLASS = {
     Role.HIGH_SCHOOL_STUDENT.value: "ts-badge-yellow",
 }
 
+NAV_ICONS = {
+    "admin": "🛡️",
+    "workforce": "👥",
+    "students": "🎓",
+    "recruitment": "💼",
+    "resume": "📄",
+    "performance": "📈",
+    "learning": "📚",
+    "career": "🧭",
+    "assessments": "🎯",
+    "reports": "📊",
+    "notifications": "🔔",
+}
+
 def render_sidebar(user: dict, nav_items: list, active_nav: str) -> str:
     """
     Renders the modern left sidebar navigation.
@@ -71,6 +85,7 @@ def render_sidebar(user: dict, nav_items: list, active_nav: str) -> str:
 
         # Navigation Options List
         options = [item["label"] for item in nav_items]
+        label_to_id = {item["label"]: item["id"] for item in nav_items}
         # Match current active or default to 0
         current_index = 0
         for i, item in enumerate(nav_items):
@@ -82,6 +97,7 @@ def render_sidebar(user: dict, nav_items: list, active_nav: str) -> str:
             label="Menu",
             options=options,
             index=current_index,
+            format_func=lambda lbl: f"{NAV_ICONS.get(label_to_id.get(lbl, ''), '•')}  {lbl}",
             label_visibility="collapsed",
             key="ts_nav_radio"
         )

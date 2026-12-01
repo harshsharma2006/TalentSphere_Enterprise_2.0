@@ -36,17 +36,17 @@ def render_login_sidebar():
         st.markdown(f"""
         <div style="font-size: 0.75rem; font-weight: 600; color: {THEME['secondary']}; text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;">NAVIGATION</div>
         <div style="display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: #64748B;">
-            <div style="padding: 0.4rem 0.6rem; border-radius: 6px; background: #EFF6FF; color: #1D4ED8; font-weight: 700;">🔘 Sign In Portal</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Command Center</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Workforce Directory</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Academic & Students</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Recruitment & Jobs</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Resume & ATS AI</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Performance Reviews</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Learning Academy</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Career Pathways</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Skills Assessment</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">⚪ Executive Reports</div>
+            <div style="padding: 0.4rem 0.6rem; border-radius: 6px; background: #EFF6FF; color: #1D4ED8; font-weight: 700;">🔐 Sign In Portal</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">🛡️ Command Center</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">👥 Workforce Directory</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">🎓 Academic & Students</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">💼 Recruitment & Jobs</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">📄 Resume & ATS AI</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">📈 Performance Reviews</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">📚 Learning Academy</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">🧭 Career Pathways</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">🎯 Skills Assessment</div>
+            <div style="padding: 0.4rem 0.6rem; color: #334155;">📊 Executive Reports</div>
         </div>
         """, unsafe_allow_html=True)
 
