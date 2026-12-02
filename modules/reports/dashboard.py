@@ -48,6 +48,19 @@ def render_reports_module(current_user: dict):
         _render_personal_reports(current_user)
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _cached_talent_pdf(employees_tuple: tuple) -> bytes:
+    return ReportService.generate_talent_summary_pdf([dict(item) for item in employees_tuple])
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def _cached_perf_pdf(reviews_tuple: tuple, apps_tuple: tuple) -> bytes:
+    return ReportService.generate_performance_recruitment_pdf(
+        [dict(item) for item in reviews_tuple],
+        [dict(item) for item in apps_tuple],
+    )
+
+
 def _render_admin_reports(current_user: dict):
     page_header("Enterprise Reports & Intelligence", "Preview corporate datasets and download 1-click PDF dossiers & CSV exports.", "Reporting", "blue")
 
@@ -72,7 +85,7 @@ def _render_admin_reports(current_user: dict):
         </div>
         """, unsafe_allow_html=True)
 
-        wf_pdf = ReportService.generate_talent_summary_pdf(employees)
+        wf_pdf = _cached_talent_pdf(tuple(tuple(sorted(e.items())) for e in employees))
         wf_csv = ReportService.export_csv(employees)
         col_d1, col_d2 = st.columns(2)
         with col_d1:
@@ -109,7 +122,10 @@ def _render_admin_reports(current_user: dict):
         </div>
         """, unsafe_allow_html=True)
 
-        perf_pdf = ReportService.generate_performance_recruitment_pdf(reviews, applications)
+        perf_pdf = _cached_perf_pdf(
+            tuple(tuple(sorted(r.items())) for r in reviews),
+            tuple(tuple(sorted(a.items())) for a in applications),
+        )
         perf_csv = ReportService.export_csv(reviews)
         col_p1, col_p2 = st.columns(2)
         with col_p1:

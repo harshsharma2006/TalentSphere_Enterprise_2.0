@@ -17,6 +17,11 @@ from services.career_service import CareerService
 from services.report_service import ReportService
 from core.permissions import Role
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _cached_hr_pdf(employees_tuple: tuple) -> bytes:
+    return ReportService.generate_talent_summary_pdf([dict(item) for item in employees_tuple])
+
+
 def render_employee_module(current_user: dict):
     is_hr = current_user.get("role") in [Role.SUPER_ADMIN.value, Role.HR_ADMIN.value]
 
@@ -203,7 +208,7 @@ def render_hr_employee_management(current_user: dict):
         st.subheader("Executive Talent Reports")
         st.write("Generate and download confidential PDF talent records or export CSV files for enterprise HRIS systems.")
 
-        pdf_bytes = ReportService.generate_talent_summary_pdf(employees)
+        pdf_bytes = _cached_hr_pdf(tuple(tuple(sorted(e.items())) for e in employees))
         csv_str = ReportService.export_csv(employees)
         col_p1, col_p2 = st.columns(2)
         with col_p1:

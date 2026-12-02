@@ -13,6 +13,11 @@ from services.recruitment_service import RecruitmentService
 from services.report_service import ReportService
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _cached_ats_resume_pdf(payload_items: tuple) -> bytes:
+    return ReportService.generate_ats_resume_pdf(dict(payload_items))
+
+
 def render_resume_module(current_user: dict):
     page_header("AI Resume Studio & ATS Intelligence", "Score resumes against job descriptions, build ATS-ready PDF resumes, and rewrite bullets with STAR AI.", "AI Engine", "blue")
 
@@ -197,7 +202,7 @@ def _render_resume_builder_tab(current_user: dict):
         </div>
         """, unsafe_allow_html=True)
 
-        pdf_resume = ReportService.generate_ats_resume_pdf(resume_payload)
+        pdf_resume = _cached_ats_resume_pdf(tuple(sorted(resume_payload.items())))
         st.download_button(
             "⬇️ Download ATS Resume PDF",
             data=pdf_resume,

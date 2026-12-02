@@ -35,9 +35,6 @@ def apply_custom_theme():
     """Injects high-contrast enterprise light theme CSS styling into Streamlit."""
     custom_css = f"""
     <style>
-        /* Import Google Inter Font */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
         /* Global Reset & Base Styling - Force Light Mode Regardless of OS Settings */
         html, body, .stApp, [data-testid="stAppViewContainer"], .main {{
             font-family: {THEME['font_family']} !important;
@@ -45,12 +42,18 @@ def apply_custom_theme():
             background-color: #F8FAFC !important;
         }}
 
-        /* Header bar - transparent to allow sidebar toggle button */
+        /* Header bar - transparent and non-blocking except for interactive toggle buttons */
         header[data-testid="stHeader"] {{
             background-color: transparent !important;
             visibility: visible !important;
             z-index: 99999 !important;
             display: flex !important;
+            pointer-events: none !important;
+        }}
+        header[data-testid="stHeader"] button,
+        header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
+        header[data-testid="stHeader"] [data-testid="stSidebarCollapsedControl"] {{
+            pointer-events: auto !important;
         }}
 
         /* Hide Streamlit status widget, deploy button, and hamburger menu, but KEEP toolbar container and expand button */
@@ -354,26 +357,6 @@ def apply_custom_theme():
     </style>
     """
     st.markdown(custom_css, unsafe_allow_html=True)
-
-    # Automatic expansion helper if sidebar is collapsed by responsive breakpoint
-    import streamlit.components.v1 as components
-    components.html("""
-    <script>
-    function ensureSidebarOpen() {
-        try {
-            const pDoc = window.parent.document;
-            const sidebar = pDoc.querySelector('section[data-testid="stSidebar"]');
-            if (sidebar && sidebar.getAttribute('data-collapsed') === 'true') {
-                const btn = pDoc.querySelector('[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"] button, button[aria-label="Expand sidebar"]');
-                if (btn) btn.click();
-            }
-        } catch(e) {}
-    }
-    setTimeout(ensureSidebarOpen, 150);
-    setTimeout(ensureSidebarOpen, 600);
-    setTimeout(ensureSidebarOpen, 1500);
-    </script>
-    """, height=0, width=0)
 
 def render_badge(text: str, badge_type: str = "blue") -> str:
     """Renders a styled HTML badge."""

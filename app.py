@@ -37,13 +37,13 @@ apply_custom_theme()
 
 # Ensure Database Tables Exist & Auto-Seed on Fresh Cloud Deployment
 @st.cache_resource
-def ensure_database_initialized():
+def ensure_database_initialized(schema_version: str = "corporate_v2"):
     init_db()
     from scripts.seed_database import seed_enterprise_data
     seed_enterprise_data()
-    return True
+    return schema_version
 
-ensure_database_initialized()
+ensure_database_initialized("corporate_v2")
 
 # Session State Initialization
 if "authenticated" not in st.session_state:
