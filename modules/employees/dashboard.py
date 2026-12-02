@@ -163,24 +163,26 @@ def render_hr_employee_management(current_user: dict):
         st.subheader("Executive Talent Reports")
         st.write("Generate and download confidential PDF talent records or export CSV files for enterprise HRIS systems.")
 
+        pdf_bytes = ReportService.generate_talent_summary_pdf(employees)
+        csv_str = ReportService.export_csv(employees)
         col_p1, col_p2 = st.columns(2)
         with col_p1:
-            if st.button("Generate Talent Summary PDF", use_container_width=True):
-                pdf_bytes = ReportService.generate_talent_summary_pdf(employees)
-                st.download_button(
-                    label="⬇️ Download PDF Report",
-                    data=pdf_bytes,
-                    file_name="TalentSphere_Workforce_Report.pdf",
-                    mime="application/pdf",
-                    use_container_width=True
-                )
+            st.download_button(
+                label="⬇️ Download Talent Summary PDF",
+                data=pdf_bytes,
+                file_name="TalentSphere_Workforce_Report.pdf",
+                mime="application/pdf",
+                key="hr_dir_pdf_dl",
+                type="primary",
+                use_container_width=True
+            )
         with col_p2:
-            csv_str = ReportService.export_csv(employees)
             st.download_button(
                 label="⬇️ Export Directory to CSV",
-                data=csv_str,
+                data=csv_str or "No records",
                 file_name="TalentSphere_Employees.csv",
                 mime="text/csv",
+                key="hr_dir_csv_dl",
                 use_container_width=True
             )
 

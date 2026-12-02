@@ -98,6 +98,7 @@ def get_role_navigation(role: str) -> list:
             {"id": "career", "label": "Career Growth"},
             {"id": "resume", "label": "Resume Optimizer"},
             {"id": "recruitment", "label": "Internal Opportunities"},
+            {"id": "reports", "label": "My Career Report"},
             {"id": "notifications", "label": "Notifications"}
         ]
     elif role == Role.COLLEGE_STUDENT.value:
@@ -108,6 +109,7 @@ def get_role_navigation(role: str) -> list:
             {"id": "learning", "label": "Skill Courses"},
             {"id": "career", "label": "Target Career Tracks"},
             {"id": "recruitment", "label": "Campus Placement Jobs"},
+            {"id": "reports", "label": "Career & Placement Report"},
             {"id": "notifications", "label": "Notifications"}
         ]
     elif role == Role.HIGH_SCHOOL_STUDENT.value:
@@ -116,6 +118,7 @@ def get_role_navigation(role: str) -> list:
             {"id": "career", "label": "Career Exploration"},
             {"id": "assessments", "label": "Interest Quiz"},
             {"id": "learning", "label": "Foundational Skills"},
+            {"id": "reports", "label": "Career Pathway Report"},
             {"id": "notifications", "label": "Notifications"}
         ]
     else:

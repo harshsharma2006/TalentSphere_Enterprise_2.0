@@ -64,24 +64,26 @@ def render_college_admin_portal(current_user: dict):
         st.subheader("Placement Readiness PDF Generation")
         st.write("Generate official placement intelligence reports for corporate recruiters and accreditation boards.")
 
+        pdf_bytes = ReportService.generate_students_placement_pdf(students)
+        csv_str = ReportService.export_csv(students)
         col_p1, col_p2 = st.columns(2)
         with col_p1:
-            if st.button("Generate Placement Readiness PDF", use_container_width=True):
-                pdf_bytes = ReportService.generate_students_placement_pdf(students)
-                st.download_button(
-                    label="⬇️ Download Placement PDF",
-                    data=pdf_bytes,
-                    file_name="TalentSphere_Placement_Report.pdf",
-                    mime="application/pdf",
-                    use_container_width=True
-                )
+            st.download_button(
+                label="⬇️ Download Placement Readiness PDF",
+                data=pdf_bytes,
+                file_name="TalentSphere_Placement_Report.pdf",
+                mime="application/pdf",
+                key="college_pl_pdf_dl",
+                type="primary",
+                use_container_width=True
+            )
         with col_p2:
-            csv_str = ReportService.export_csv(students)
             st.download_button(
                 label="⬇️ Export Student Data to CSV",
-                data=csv_str,
+                data=csv_str or "No records",
                 file_name="TalentSphere_Students.csv",
                 mime="text/csv",
+                key="college_pl_csv_dl",
                 use_container_width=True
             )
 

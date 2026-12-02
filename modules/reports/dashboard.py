@@ -5,12 +5,17 @@ TalentSphere Enterprise 2.0 - Notifications & Reports Module
 import streamlit as st
 import pandas as pd
 from ui.theme import THEME
-from ui.components import page_header, stat_row, metric_card, empty_state
+from ui.components import page_header, stat_row, empty_state
 from database.session import get_db_session
 from database.models.notification import Notification
 from services.employee_service import EmployeeService
 from services.student_service import StudentService
+from services.performance_service import PerformanceService
+from services.career_service import CareerService
+from services.learning_service import LearningService
 from services.report_service import ReportService
+from core.permissions import Role
+
 
 def render_notifications_module(current_user: dict):
     page_header("Notification Center", "System broadcasts, review invitations, and status alerts.", "Alerts", "blue")
@@ -32,31 +37,185 @@ def render_notifications_module(current_user: dict):
         else:
             empty_state("No Notifications", "You're all caught up! New alerts will appear here.", "bell")
 
+
 def render_reports_module(current_user: dict):
-    page_header("Enterprise Reports & Intelligence", "Generate executive talent PDFs and export datasets.", "Reporting", "blue")
+    role = current_user.get("role", "")
+    is_admin = role in [Role.SUPER_ADMIN.value, Role.HR_ADMIN.value, Role.COLLEGE_ADMIN.value]
+
+    if is_admin:
+        _render_admin_reports(current_user)
+    else:
+        _render_personal_reports(current_user)
+
+
+def _render_admin_reports(current_user: dict):
+    page_header("Enterprise Reports & Intelligence", "Preview datasets and generate 1-click PDF dossiers & CSV exports.", "Reporting", "blue")
 
     employees = EmployeeService.get_all_employees()
     students = StudentService.get_all_students()
+    reviews = PerformanceService.get_all_reviews()
+
+    stat_row([
+        {"title": "Workforce Records", "value": len(employees), "subtitle": "Included in Talent PDF", "icon": "users", "color": THEME["primary"]},
+        {"title": "Student Profiles", "value": len(students), "subtitle": "Included in Placement PDF", "icon": "graduation_cap", "color": THEME["success"]},
+        {"title": "Performance Reviews", "value": len(reviews), "subtitle": "Appraisal evaluations", "icon": "award", "color": THEME["dark_blue"]},
+    ])
+
+    st.markdown("<div style='margin-top: 1.25rem;'></div>", unsafe_allow_html=True)
+    tab_wf, tab_pl, tab_pers = st.tabs(["📊 Workforce Talent Report", "🎓 Student Placement Report", "👤 Personal Executive Dossier"])
+
+    with tab_wf:
+        st.markdown(f"""
+        <div class="ts-card" style="border-left: 4px solid {THEME['primary']};">
+            <h4 style="margin: 0 0 0.35rem 0;">Workforce Talent Review Report</h4>
+            <p style="margin: 0; color: {THEME['secondary']}; font-size: 0.9rem;">Complete directory with employee codes, designations, departments, and work locations.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        wf_pdf = ReportService.generate_talent_summary_pdf(employees)
+        wf_csv = ReportService.export_csv(employees)
+        col_d1, col_d2 = st.columns(2)
+        with col_d1:
+            st.download_button(
+                "⬇️ Download Workforce PDF Report",
+                data=wf_pdf,
+                file_name="TalentSphere_Workforce_Report.pdf",
+                mime="application/pdf",
+                key="dl_admin_wf_pdf",
+                use_container_width=True,
+                type="primary",
+            )
+        with col_d2:
+            st.download_button(
+                "⬇️ Export Workforce CSV",
+                data=wf_csv or "No records",
+                file_name="TalentSphere_Workforce.csv",
+                mime="text/csv",
+                key="dl_admin_wf_csv",
+                use_container_width=True,
+            )
+
+        if employees:
+            st.markdown("#### Live Report Data Preview")
+            df_e = pd.DataFrame(employees)
+            cols = [c for c in ["employee_code", "full_name", "designation", "department", "work_location", "status"] if c in df_e.columns]
+            st.dataframe(df_e[cols], use_container_width=True, hide_index=True)
+
+    with tab_pl:
+        st.markdown(f"""
+        <div class="ts-card" style="border-left: 4px solid {THEME['success']};">
+            <h4 style="margin: 0 0 0.35rem 0;">Student Placement Readiness Report</h4>
+            <p style="margin: 0; color: {THEME['secondary']}; font-size: 0.9rem;">Campus placement percentages, GPA metrics, departments, and placement statuses.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        pl_pdf = ReportService.generate_students_placement_pdf(students)
+        pl_csv = ReportService.export_csv(students)
+        col_p1, col_p2 = st.columns(2)
+        with col_p1:
+            st.download_button(
+                "⬇️ Download Placement PDF Report",
+                data=pl_pdf,
+                file_name="TalentSphere_Placement_Report.pdf",
+                mime="application/pdf",
+                key="dl_admin_pl_pdf",
+                use_container_width=True,
+                type="primary",
+            )
+        with col_p2:
+            st.download_button(
+                "⬇️ Export Students CSV",
+                data=pl_csv or "No records",
+                file_name="TalentSphere_Students.csv",
+                mime="text/csv",
+                key="dl_admin_pl_csv",
+                use_container_width=True,
+            )
+
+        if students:
+            st.markdown("#### Live Report Data Preview")
+            df_s = pd.DataFrame(students)
+            cols = [c for c in ["student_id_number", "full_name", "department", "gpa", "placement_readiness_score", "placement_status"] if c in df_s.columns]
+            st.dataframe(df_s[cols], use_container_width=True, hide_index=True)
+
+    with tab_pers:
+        _render_personal_report_section(current_user)
+
+
+def _render_personal_reports(current_user: dict):
+    page_header("My Career & Performance Report", "Generate and download your personalized PDF dossier, KPI progress, and career milestones.", "Career Report", "blue")
+    _render_personal_report_section(current_user)
+
+
+def _render_personal_report_section(current_user: dict):
+    role = current_user.get("role", "")
+    user_id = current_user["id"]
+    summary_items = []
+    goals = []
+    reviews = []
+
+    emp = EmployeeService.get_employee_by_user_id(user_id)
+    student = StudentService.get_student_by_user_id(user_id)
+    enrollments = LearningService.get_user_enrollments(user_id)
+    career_goals = CareerService.get_career_goals(user_id)
+
+    if emp:
+        goals = PerformanceService.get_employee_goals(emp["id"])
+        reviews = PerformanceService.get_all_reviews(emp["id"])
+        summary_items.extend([
+            {"label": "Employee Code", "value": emp.get("employee_code", "-")},
+            {"label": "Designation", "value": emp.get("designation", "-")},
+            {"label": "Department", "value": emp.get("department", "-")},
+            {"label": "Active KPI Goals", "value": str(len(goals))},
+            {"label": "Completed Reviews", "value": str(len(reviews))},
+        ])
+    elif student:
+        summary_items.extend([
+            {"label": "Student Code", "value": student.get("student_id_number", "-")},
+            {"label": "Degree Program", "value": f"{student.get('degree_program', '')} (Year {student.get('current_year', 1)})"},
+            {"label": "Department", "value": student.get("department", "-")},
+            {"label": "Placement Readiness", "value": f"{student.get('placement_readiness_score', 75.0)}%"},
+            {"label": "Placement Status", "value": student.get("placement_status", "Seeking")},
+        ])
+    else:
+        summary_items.append({"label": "Account Status", "value": "Active Enterprise Member"})
+
+    summary_items.append({"label": "Courses Enrolled", "value": str(len(enrollments))})
+    combined_goals = goals + career_goals
+
+    stat_row([
+        {"title": "Profile Type", "value": role, "subtitle": "Verified workspace", "icon": "shield_check", "color": THEME["primary"]},
+        {"title": "Goals & Milestones", "value": len(combined_goals), "subtitle": "KPIs & Career tracks", "icon": "award", "color": THEME["success"]},
+        {"title": "Learning Enrollments", "value": len(enrollments), "subtitle": "Academy courses", "icon": "cpu", "color": THEME["dark_blue"]},
+    ])
+
+    st.markdown("<div style='margin-top: 1.25rem;'></div>", unsafe_allow_html=True)
+    personal_pdf = ReportService.generate_personal_career_pdf(current_user, summary_items, combined_goals, reviews)
+    personal_csv = ReportService.export_csv(combined_goals or summary_items)
 
     col1, col2 = st.columns(2)
     with col1:
-        st.markdown(f"""
-        <div class="ts-card">
-            <h4>Workforce Talent Review PDF</h4>
-            <p style="color: {THEME['secondary']}; font-size: 0.9rem;">Complete directory with designations, departments, and headcount analytics.</p>
-        </div>
-        """, unsafe_allow_html=True)
-        if st.button("Generate Workforce PDF", key="btn_rep_wf", use_container_width=True):
-            pdf_bytes = ReportService.generate_talent_summary_pdf(employees)
-            st.download_button("⬇️ Download Workforce PDF", pdf_bytes, "TalentSphere_Workforce.pdf", "application/pdf", use_container_width=True)
-
+        st.download_button(
+            "⬇️ Download My Personal Career PDF",
+            data=personal_pdf,
+            file_name="TalentSphere_Personal_Career_Report.pdf",
+            mime="application/pdf",
+            key="dl_personal_career_pdf",
+            use_container_width=True,
+            type="primary",
+        )
     with col2:
-        st.markdown(f"""
-        <div class="ts-card">
-            <h4>Student Placement Readiness PDF</h4>
-            <p style="color: {THEME['secondary']}; font-size: 0.9rem;">Campus placement percentages, GPA distribution, and career readiness scores.</p>
-        </div>
-        """, unsafe_allow_html=True)
-        if st.button("Generate Placement PDF", key="btn_rep_pl", use_container_width=True):
-            pdf_bytes = ReportService.generate_students_placement_pdf(students)
-            st.download_button("⬇️ Download Placement PDF", pdf_bytes, "TalentSphere_Placement.pdf", "application/pdf", use_container_width=True)
+        st.download_button(
+            "⬇️ Export My Career Data (CSV)",
+            data=personal_csv or "No records",
+            file_name="TalentSphere_Personal_Career.csv",
+            mime="text/csv",
+            key="dl_personal_career_csv",
+            use_container_width=True,
+        )
+
+    st.markdown("#### Live Report Preview")
+    if combined_goals:
+        st.dataframe(pd.DataFrame(combined_goals), use_container_width=True, hide_index=True)
+    else:
+        st.dataframe(pd.DataFrame(summary_items), use_container_width=True, hide_index=True)

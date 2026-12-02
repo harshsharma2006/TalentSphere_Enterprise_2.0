@@ -47,3 +47,18 @@ def test_report_generation_pdf_and_csv():
     csv_str = ReportService.export_csv(employees)
     assert isinstance(csv_str, str)
     assert "employee_code" in csv_str
+
+    # 4. Personal Career PDF Report (including empty goals/reviews fallback)
+    personal_pdf = ReportService.generate_personal_career_pdf(
+        {"full_name": "John Doe", "role": "Employee", "email": "john.doe@talentsphere.local"},
+        [{"label": "Employee Code", "value": "EMP-1001"}],
+        goals=[{"title": "Automate CI/CD", "status": "In Progress", "progress_percentage": 50, "target_date": "2026-12-31"}],
+        reviews=[{"review_cycle": "Q4 2026", "overall_score": 4.5, "manager_feedback": "Strong delivery", "areas_for_improvement": "System design"}]
+    )
+    assert isinstance(personal_pdf, bytes)
+    assert len(personal_pdf) > 500
+    assert personal_pdf.startswith(b"%PDF-")
+
+    # 5. Empty list safety for Placement PDF
+    empty_pl_pdf = ReportService.generate_students_placement_pdf([])
+    assert empty_pl_pdf.startswith(b"%PDF-")
