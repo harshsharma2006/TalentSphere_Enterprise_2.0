@@ -178,6 +178,7 @@ def render_login_page():
                     "Profile Type *",
                     [Role.EMPLOYEE.value, Role.HR_ADMIN.value]
                 )
+                reg_invite = st.text_input("Organization / Department Invite Code (Optional)", placeholder="e.g. TS-ENG-2026")
                 reg_pwd = st.text_input("Password *", type="password", placeholder="Min 8 chars, 1 uppercase, 1 digit, 1 symbol")
                 reg_pwd_confirm = st.text_input("Confirm Password *", type="password")
 
@@ -195,7 +196,29 @@ def render_login_page():
                                 full_name=reg_name,
                                 role=reg_role
                             )
-                            st.success(f"Account '{reg_uname}' created successfully! You may now sign in.")
+                            invite_clean = (reg_invite or "").strip().upper()
+                            if invite_clean.startswith("TS-") and reg_role == Role.EMPLOYEE.value:
+                                from services.employee_service import EmployeeService
+                                depts = EmployeeService.get_all_departments()
+                                parts = invite_clean.split("-")
+                                dept_code = parts[1] if len(parts) >= 2 else "ENG"
+                                matched_dept = next((d["id"] for d in depts if d["code"].upper() == dept_code), depts[0]["id"] if depts else None)
+                                parts_name = (reg_name or reg_uname).split()
+                                try:
+                                    EmployeeService.create_employee(
+                                        user_id=res["id"],
+                                        employee_code=f"EMP-{1000 + int(res['id'])}",
+                                        designation="Associate Engineer",
+                                        department_id=matched_dept,
+                                        first_name=parts_name[0],
+                                        last_name=" ".join(parts_name[1:]) if len(parts_name) > 1 else "Member",
+                                        email=reg_email,
+                                    )
+                                    st.success(f"Account '{reg_uname}' created and linked via invite code {invite_clean}! You may now sign in.")
+                                except Exception:
+                                    st.success(f"Account '{reg_uname}' created successfully! You may now sign in.")
+                            else:
+                                st.success(f"Account '{reg_uname}' created successfully! You may now sign in.")
                         except Exception as e:
                             st.error(str(e))
 

@@ -244,6 +244,52 @@ class ReportService:
         return _build_pdf_doc(f"Personal Career & Performance Dossier — {full_name}", _body)
 
     @staticmethod
+    def generate_ats_resume_pdf(resume_data: Dict[str, Any]) -> bytes:
+        """Generates a clean, ATS-compliant PDF resume from structured builder fields."""
+        name = str(resume_data.get("full_name", "Candidate Name")).strip() or "Candidate Name"
+        headline = str(resume_data.get("headline", "Software Engineer")).strip()
+        contact = " | ".join([
+            str(resume_data.get("email", "")).strip(),
+            str(resume_data.get("phone", "")).strip(),
+            str(resume_data.get("location", "")).strip(),
+        ]).strip(" |")
+        summary = str(resume_data.get("summary", "")).strip()
+        skills = str(resume_data.get("skills", "")).strip()
+        experience = [b.strip("•- ") for b in str(resume_data.get("experience", "")).splitlines() if b.strip()]
+        education = str(resume_data.get("education", "")).strip()
+        certifications = str(resume_data.get("certifications", "")).strip()
+
+        def _body(elements, cell_style, section_style, _table_style):
+            elements.append(Paragraph(f"<b>{name}</b> — {headline}", section_style))
+            if contact:
+                elements.append(Paragraph(contact, cell_style))
+                elements.append(Spacer(1, 8))
+
+            if summary:
+                elements.append(Paragraph("<b>PROFESSIONAL SUMMARY</b>", section_style))
+                elements.append(Paragraph(summary, cell_style))
+
+            if skills:
+                elements.append(Paragraph("<b>TECHNICAL & CORE SKILLS</b>", section_style))
+                elements.append(Paragraph(skills, cell_style))
+
+            if experience:
+                elements.append(Paragraph("<b>EXPERIENCE & KEY ACHIEVEMENTS</b>", section_style))
+                for bullet in experience:
+                    elements.append(Paragraph(f"• {bullet}", cell_style))
+                    elements.append(Spacer(1, 3))
+
+            if education:
+                elements.append(Paragraph("<b>EDUCATION</b>", section_style))
+                elements.append(Paragraph(education, cell_style))
+
+            if certifications:
+                elements.append(Paragraph("<b>CERTIFICATIONS</b>", section_style))
+                elements.append(Paragraph(certifications, cell_style))
+
+        return _build_pdf_doc(f"ATS-Optimized Resume — {name}", _body)
+
+    @staticmethod
     def export_csv(records: List[Dict[str, Any]]) -> str:
         """Converts dictionary records into CSV string."""
         if not records:

@@ -44,10 +44,17 @@ def render_career_module(current_user: dict):
         with col1:
             my_skills_raw = st.text_area("Your Current Competencies (comma separated)", "Python, FastAPI, SQL, Git, Linux")
         with col2:
-            target_role = st.selectbox("Target Career Role", [
+            target_role = st.selectbox("Target Career Role (10 Enterprise Benchmarks)", [
                 "Senior Cloud & DevOps Engineer (AWS, Kubernetes, Terraform, Docker, Python)",
                 "Staff Full-Stack Architect (React, Node.js, Python, PostgreSQL, System Design)",
-                "Lead AI / ML Engineer (Python, PyTorch, Scikit-learn, MLOps, Deep Learning)"
+                "Lead AI / ML Engineer (Python, PyTorch, Scikit-learn, MLOps, Deep Learning)",
+                "Senior Backend Python Engineer (Python, FastAPI, PostgreSQL, Redis, Microservices)",
+                "Enterprise Data Engineer (Python, SQL, Apache Spark, Airflow, ETL Pipelines)",
+                "Cloud Security & IAM Specialist (Zero Trust, OAuth2, Kubernetes, AWS IAM, Compliance)",
+                "Frontend React & TypeScript Lead (React, TypeScript, Next.js, State Management, Testing)",
+                "Technical Product Manager (Product Strategy, Agile, SQL, Analytics, Stakeholder Alignment)",
+                "QA & Test Automation Architect (Pytest, Playwright, CI/CD, Docker, Performance Testing)",
+                "Engineering Manager (System Design, People Leadership, Agile Delivery, OKRs, Mentoring)"
             ])
 
         if st.button("Run Skill Gap Analysis", use_container_width=True):

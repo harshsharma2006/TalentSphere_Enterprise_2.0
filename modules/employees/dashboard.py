@@ -40,7 +40,9 @@ def render_hr_employee_management(current_user: dict):
 
     st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
 
-    tab1, tab2, tab3, tab4 = st.tabs(["Employee Directory", "Add New Employee", "Bulk CSV Import", "Export Talent Reports"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "Employee Directory", "Add New Employee", "Bulk CSV Import", "Invitation Codes", "Export Talent Reports"
+    ])
 
     with tab1:
         st.subheader("Workforce Records")
@@ -160,6 +162,44 @@ def render_hr_employee_management(current_user: dict):
                 st.error(f"Could not parse CSV: {ex}")
 
     with tab4:
+        st.subheader("Organization & Department Invitation Codes")
+        st.write("Share department invitation codes with new hires so they automatically join the right corporate department during self-registration.")
+
+        invite_rows = [
+            {
+                "Department": d["name"],
+                "Code": d["code"],
+                "Invitation Code": f"TS-{d['code'].upper()}-2026",
+                "Current Headcount": d.get("employee_count", 0)
+            }
+            for d in departments
+        ]
+        if invite_rows:
+            st.dataframe(pd.DataFrame(invite_rows), use_container_width=True, hide_index=True)
+
+        if "custom_invites" not in st.session_state:
+            st.session_state["custom_invites"] = []
+
+        col_inv1, col_inv2 = st.columns([2, 1])
+        with col_inv1:
+            sel_dept_code = st.selectbox(
+                "Generate Custom Invite Code for Department",
+                options=[d["code"] for d in departments] if departments else ["ENG"],
+                key="hr_invite_dept_sel"
+            )
+        with col_inv2:
+            st.markdown("<div style='margin-top: 1.8rem;'></div>", unsafe_allow_html=True)
+            if st.button("🔑 Generate New Invite Code", use_container_width=True):
+                import secrets
+                new_code = f"TS-{sel_dept_code.upper()}-{secrets.token_hex(2).upper()}"
+                st.session_state["custom_invites"].append({"Department": sel_dept_code, "Invite Code": new_code})
+                st.success(f"Generated Invite Code: `{new_code}`")
+
+        if st.session_state["custom_invites"]:
+            st.markdown("#### Recently Generated Codes")
+            st.dataframe(pd.DataFrame(st.session_state["custom_invites"]), use_container_width=True, hide_index=True)
+
+    with tab5:
         st.subheader("Executive Talent Reports")
         st.write("Generate and download confidential PDF talent records or export CSV files for enterprise HRIS systems.")
 
@@ -207,27 +247,69 @@ def render_employee_self_service(current_user: dict):
     tab1, tab2, tab3 = st.tabs(["Active Goals", "Performance Reviews", "Career Pathways"])
 
     with tab1:
-        st.subheader("My Assigned KPI Goals")
+        st.subheader("My Assigned KPI Goals & Milestone Momentum")
         goals = PerformanceService.get_employee_goals(emp_id)
+
         if goals:
+            total_g = len(goals)
+            achieved_g = len([g for g in goals if g["progress_percentage"] >= 100 or g["status"] in ["Achieved", "Completed"]])
+            in_prog_g = total_g - achieved_g
+            avg_prog = round(sum(g["progress_percentage"] for g in goals) / max(total_g, 1), 1)
+
+            stat_row([
+                {"title": "Total Goals", "value": total_g, "subtitle": "Assigned KPIs", "icon": "award", "color": THEME["primary"]},
+                {"title": "In Progress", "value": in_prog_g, "subtitle": "Active milestones", "icon": "compass", "color": THEME["warning"]},
+                {"title": "Completed", "value": achieved_g, "subtitle": "100% achieved", "icon": "shield_check", "color": THEME["success"]},
+                {"title": "Overall Momentum", "value": f"{avg_prog}%", "subtitle": "Weighted completion", "icon": "cpu", "color": THEME["dark_blue"]},
+            ])
+            st.progress(min(1.0, avg_prog / 100.0))
+            st.markdown("<div style='margin-top: 1rem;'></div>", unsafe_allow_html=True)
+
             for g in goals:
+                status_cls = "ts-badge-green" if g["progress_percentage"] >= 100 else "ts-badge-blue"
                 st.markdown(f"""
                 <div class="ts-card">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <h4 style="margin: 0;">{g['title']}</h4>
-                        <span class="ts-badge ts-badge-blue">{g['status']}</span>
+                        <span class="ts-badge {status_cls}">{g['status']} ({g['progress_percentage']}%)</span>
                     </div>
                     <p style="color: {THEME['secondary']}; margin: 0.5rem 0; font-size: 0.9rem;">{g['description']}</p>
                     <div style="font-size: 0.8rem; color: {THEME['secondary']}; margin-bottom: 0.25rem;">Target Date: {g['target_date']} • Weight: {g['weightage']}</div>
                 </div>
                 """, unsafe_allow_html=True)
-                new_prog = st.slider(f"Update Progress for '{g['title']}'", 0, 100, g["progress_percentage"], key=f"goal_prog_{g['id']}")
-                if new_prog != g["progress_percentage"]:
-                    PerformanceService.update_goal_progress(g["id"], new_prog)
-                    st.success("Progress saved!")
-                    st.rerun()
+                col_sl, col_b1, col_b2 = st.columns([2.2, 0.9, 0.9])
+                with col_sl:
+                    new_prog = st.slider(f"Progress for '{g['title']}'", 0, 100, g["progress_percentage"], key=f"goal_prog_{g['id']}")
+                    if new_prog != g["progress_percentage"]:
+                        PerformanceService.update_goal_progress(g["id"], new_prog)
+                        st.success("Progress saved!")
+                        st.rerun()
+                with col_b1:
+                    st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
+                    if st.button("+25%", key=f"goal_plus25_{g['id']}", use_container_width=True, disabled=g["progress_percentage"] >= 100):
+                        PerformanceService.update_goal_progress(g["id"], min(100, g["progress_percentage"] + 25))
+                        st.rerun()
+                with col_b2:
+                    st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
+                    if st.button("✓ Complete", key=f"goal_done_{g['id']}", use_container_width=True, disabled=g["progress_percentage"] >= 100):
+                        PerformanceService.update_goal_progress(g["id"], 100)
+                        st.rerun()
         else:
-            empty_state("No Active Goals", "Work with your manager to establish quarterly goals.")
+            empty_state("No Active Goals", "Create a SMART goal below or work with your manager to establish quarterly KPIs.")
+
+        with st.expander("➕ Create New SMART Goal", expanded=False):
+            from datetime import date as dt_date
+            with st.form("emp_new_goal_form"):
+                g_title = st.text_input("Goal Title*", placeholder="e.g. Complete Kubernetes Security Certification")
+                g_desc = st.text_area("Actionable Milestone Description", placeholder="Pass CKA exam and apply network policies to staging cluster.")
+                g_due = st.date_input("Target Completion Date", value=dt_date(2026, 12, 31))
+                if st.form_submit_button("Add SMART Goal", use_container_width=True):
+                    if not g_title.strip():
+                        st.error("Goal title is required.")
+                    else:
+                        PerformanceService.create_goal(emp_id, g_title.strip(), g_desc.strip() or g_title.strip(), g_due)
+                        st.success(f"SMART Goal '{g_title}' added!")
+                        st.rerun()
 
     with tab2:
         st.subheader("Performance Review History")

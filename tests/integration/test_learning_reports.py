@@ -65,3 +65,18 @@ def test_report_generation_pdf_and_csv():
     # 5. Empty list safety for Performance & Recruitment PDF
     empty_perf_pdf = ReportService.generate_performance_recruitment_pdf([], [])
     assert empty_perf_pdf.startswith(b"%PDF-")
+
+    # 6. ATS Resume Studio PDF Builder
+    resume_pdf = ReportService.generate_ats_resume_pdf({
+        "full_name": "John Doe",
+        "headline": "Senior Backend Engineer",
+        "email": "john.doe@talentsphere.local",
+        "summary": "Experienced Python & cloud architect.",
+        "skills": "Python, FastAPI, Docker, Kubernetes",
+        "experience": "Architected scalable APIs\nAutomated CI/CD pipelines",
+        "education": "B.Tech Computer Science",
+        "certifications": "AWS Solutions Architect"
+    })
+    assert isinstance(resume_pdf, bytes)
+    assert len(resume_pdf) > 500
+    assert resume_pdf.startswith(b"%PDF-")
