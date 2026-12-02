@@ -39,7 +39,6 @@ def render_login_sidebar():
             <div style="padding: 0.4rem 0.6rem; border-radius: 6px; background: #EFF6FF; color: #1D4ED8; font-weight: 700;">🔐 Sign In Portal</div>
             <div style="padding: 0.4rem 0.6rem; color: #334155;">🛡️ Command Center</div>
             <div style="padding: 0.4rem 0.6rem; color: #334155;">👥 Workforce Directory</div>
-            <div style="padding: 0.4rem 0.6rem; color: #334155;">🎓 Academic & Students</div>
             <div style="padding: 0.4rem 0.6rem; color: #334155;">💼 Recruitment & Jobs</div>
             <div style="padding: 0.4rem 0.6rem; color: #334155;">📄 Resume & ATS AI</div>
             <div style="padding: 0.4rem 0.6rem; color: #334155;">📈 Performance Reviews</div>
@@ -58,6 +57,15 @@ def render_login_sidebar():
             st.session_state["current_role"] = user["role"]
             st.session_state["user_id"] = user["id"]
             st.session_state["nav_selection"] = "admin"
+            st.rerun()
+
+        if st.button("👥 HR Admin (Elena)", key="sb_quick_hr", use_container_width=True):
+            user = authenticate("hr_admin", "HRAdmin@2026")
+            st.session_state["authenticated"] = True
+            st.session_state["user"] = user
+            st.session_state["current_role"] = user["role"]
+            st.session_state["user_id"] = user["id"]
+            st.session_state["nav_selection"] = "workforce"
             st.rerun()
 
         if st.button("👔 Employee (John Doe)", key="sb_quick_employee", use_container_width=True):
@@ -133,12 +141,9 @@ def render_login_page():
             with st.expander("⚡ One-Click Demo Logins & Credentials", expanded=True):
                 st.caption("Click any role below to sign in instantly and explore its role-specific dashboard:")
                 demo_roles = [
+                    ("🛡️ Super Admin", "superadmin", "SuperAdmin@2026", "Dr. Robert Vance (Platform Governance)"),
+                    ("👥 HR Administrator", "hr_admin", "HRAdmin@2026", "Elena Rostova (Workforce & ATS)"),
                     ("👔 Corporate Employee", "john_employee", "Employee@2026", "John Doe (Sr. Backend Engineer)"),
-                    ("🛡️ Super Admin", "superadmin", "SuperAdmin@2026", "Dr. Robert Vance (Governance)"),
-                    ("👥 HR Administrator", "hr_admin", "HRAdmin@2026", "Elena Rostova (Recruitment/ATS)"),
-                    ("🎓 College Student", "alex_student", "Student@2026", "Alex Mercer (Placement Portal)"),
-                    ("🏛️ College Admin", "college_admin", "CollegeAdmin@2026", "Dean Marcus Sterling (Apex Univ)"),
-                    ("🎒 High School Student", "emma_hs", "HighSchool@2026", "Emma Watson (Future Pathways)"),
                 ]
                 d_c1, d_c2 = st.columns(2)
                 for idx, (label, uname, pw, desc) in enumerate(demo_roles):
@@ -162,7 +167,7 @@ def render_login_page():
             st.markdown("""
             <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:24px 28px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
                 <div style="font-size:1.15rem; font-weight:700; color:#0F172A; margin-bottom:4px;">Registration Portal</div>
-                <div style="font-size:0.85rem; color:#64748B; margin-bottom:16px;">Enroll as a new Employee, College Student, or High School Student.</div>
+                <div style="font-size:0.85rem; color:#64748B; margin-bottom:16px;">Register as a new Enterprise Employee or HR Administrator.</div>
             """, unsafe_allow_html=True)
 
             with st.form("register_form"):
@@ -171,7 +176,7 @@ def render_login_page():
                 reg_email = st.text_input("Email Address *", placeholder="e.g. maya@example.com")
                 reg_role = st.selectbox(
                     "Profile Type *",
-                    [Role.EMPLOYEE.value, Role.COLLEGE_STUDENT.value, Role.HIGH_SCHOOL_STUDENT.value, Role.HR_ADMIN.value, Role.COLLEGE_ADMIN.value]
+                    [Role.EMPLOYEE.value, Role.HR_ADMIN.value]
                 )
                 reg_pwd = st.text_input("Password *", type="password", placeholder="Min 8 chars, 1 uppercase, 1 digit, 1 symbol")
                 reg_pwd_confirm = st.text_input("Confirm Password *", type="password")

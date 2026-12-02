@@ -48,7 +48,7 @@ class AICareerCoach:
             "actions": [
                 "Obtain industry certification or complete peer-reviewed project assessment.",
                 f"Update ATS resume with concrete achievements matching {target_role}.",
-                "Schedule a 1-on-1 career progression review with your manager or placement advisor."
+                "Schedule a 1-on-1 career progression review with your engineering manager or HR mentor."
             ]
         })
 

@@ -10,25 +10,18 @@ from core.permissions import Role
 ROLE_DISPLAY_LABELS = {
     Role.SUPER_ADMIN.value: "Super Admin",
     Role.HR_ADMIN.value: "HR Administrator",
-    Role.COLLEGE_ADMIN.value: "College Administrator",
     Role.EMPLOYEE.value: "Enterprise Employee",
-    Role.COLLEGE_STUDENT.value: "College Student",
-    Role.HIGH_SCHOOL_STUDENT.value: "High School Student",
 }
 
 ROLE_BADGE_CLASS = {
     Role.SUPER_ADMIN.value: "ts-badge-blue",
     Role.HR_ADMIN.value: "ts-badge-blue",
-    Role.COLLEGE_ADMIN.value: "ts-badge-yellow",
     Role.EMPLOYEE.value: "ts-badge-green",
-    Role.COLLEGE_STUDENT.value: "ts-badge-blue",
-    Role.HIGH_SCHOOL_STUDENT.value: "ts-badge-yellow",
 }
 
 NAV_ICONS = {
     "admin": "🛡️",
     "workforce": "👥",
-    "students": "🎓",
     "recruitment": "💼",
     "resume": "📄",
     "performance": "📈",

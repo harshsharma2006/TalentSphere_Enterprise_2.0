@@ -120,34 +120,61 @@ class ReportService:
         return _build_pdf_doc(title, _body)
 
     @staticmethod
-    def generate_students_placement_pdf(students: List[Dict[str, Any]]) -> bytes:
-        """Generates a placement readiness PDF report for College Administrators."""
-        def _body(elements, cell_style, _section_style, table_style):
-            table_data = [[
-                Paragraph("<b>ID</b>", cell_style),
-                Paragraph("<b>Student Name</b>", cell_style),
-                Paragraph("<b>Department</b>", cell_style),
-                Paragraph("<b>GPA</b>", cell_style),
-                Paragraph("<b>Readiness %</b>", cell_style),
-                Paragraph("<b>Status</b>", cell_style),
+    def generate_performance_recruitment_pdf(
+        reviews: List[Dict[str, Any]],
+        applications: List[Dict[str, Any]] = None,
+    ) -> bytes:
+        """Generates an executive Performance & Recruitment Intelligence PDF report."""
+        applications = applications or []
+
+        def _body(elements, cell_style, section_style, table_style):
+            elements.append(Paragraph("<b>Workforce Performance Evaluations</b>", section_style))
+            rev_rows = [[
+                Paragraph("<b>Employee</b>", cell_style),
+                Paragraph("<b>Review Cycle</b>", cell_style),
+                Paragraph("<b>Rating</b>", cell_style),
+                Paragraph("<b>Reviewer</b>", cell_style),
+                Paragraph("<b>Feedback</b>", cell_style),
             ]]
-            for s in students:
-                table_data.append([
-                    Paragraph(str(s.get("student_id_number", "")), cell_style),
-                    Paragraph(str(s.get("full_name", "")), cell_style),
-                    Paragraph(str(s.get("department", "")), cell_style),
-                    Paragraph(str(s.get("gpa", "")), cell_style),
-                    Paragraph(f"{s.get('placement_readiness_score', 0)}%", cell_style),
-                    Paragraph(str(s.get("placement_status", "")), cell_style),
+            for r in reviews:
+                rev_rows.append([
+                    Paragraph(str(r.get("employee_name", "")), cell_style),
+                    Paragraph(str(r.get("review_cycle", "")), cell_style),
+                    Paragraph(f"{r.get('overall_score', 0)} / 5.0", cell_style),
+                    Paragraph(str(r.get("reviewer_name", "")), cell_style),
+                    Paragraph(str(r.get("manager_feedback", ""))[:90], cell_style),
                 ])
-            if len(table_data) == 1:
-                table_data.append([Paragraph("No student records found.", cell_style), "", "", "", "", ""])
+            if len(rev_rows) == 1:
+                rev_rows.append([Paragraph("No performance reviews recorded.", cell_style), "", "", "", ""])
 
-            tbl = Table(table_data, colWidths=[70, 125, 125, 45, 75, 100])
-            tbl.setStyle(table_style)
-            elements.append(tbl)
+            t_rev = Table(rev_rows, colWidths=[95, 105, 65, 95, 180])
+            t_rev.setStyle(table_style)
+            elements.append(t_rev)
 
-        return _build_pdf_doc("Student Placement Readiness Report", _body)
+            elements.append(Paragraph("<b>Recruitment Candidate Pipeline</b>", section_style))
+            app_rows = [[
+                Paragraph("<b>Candidate</b>", cell_style),
+                Paragraph("<b>Target Role</b>", cell_style),
+                Paragraph("<b>Match %</b>", cell_style),
+                Paragraph("<b>Stage</b>", cell_style),
+                Paragraph("<b>Applied</b>", cell_style),
+            ]]
+            for a in applications:
+                app_rows.append([
+                    Paragraph(str(a.get("candidate_name", "")), cell_style),
+                    Paragraph(str(a.get("job_title", "")), cell_style),
+                    Paragraph(f"{a.get('match_score', 0)}%", cell_style),
+                    Paragraph(str(a.get("status", "")), cell_style),
+                    Paragraph(str(a.get("applied_at", "")), cell_style),
+                ])
+            if len(app_rows) == 1:
+                app_rows.append([Paragraph("No candidate applications recorded.", cell_style), "", "", "", ""])
+
+            t_app = Table(app_rows, colWidths=[110, 175, 65, 95, 95])
+            t_app.setStyle(table_style)
+            elements.append(t_app)
+
+        return _build_pdf_doc("Executive Performance & Recruitment Report", _body)
 
     @staticmethod
     def generate_personal_career_pdf(
@@ -156,7 +183,7 @@ class ReportService:
         goals: List[Dict[str, Any]] = None,
         reviews: List[Dict[str, Any]] = None,
     ) -> bytes:
-        """Generates a personal career growth, KPI, and placement report PDF."""
+        """Generates a personal career growth, KPI, and review report PDF."""
         goals = goals or []
         reviews = reviews or []
         full_name = user.get("full_name") or user.get("username", "User")

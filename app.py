@@ -15,7 +15,6 @@ from modules.authentication.login_ui import render_login_page
 # Import Module Renderers
 from modules.admin.dashboard import render_admin_dashboard
 from modules.employees.dashboard import render_employee_module
-from modules.students.dashboard import render_students_module
 from modules.recruitment.dashboard import render_recruitment_module
 from modules.resume.dashboard import render_resume_module
 from modules.performance.dashboard import render_performance_module
@@ -60,7 +59,6 @@ def get_role_navigation(role: str) -> list:
         return [
             {"id": "admin", "label": "Command Center"},
             {"id": "workforce", "label": "Workforce Directory"},
-            {"id": "students", "label": "Academic & Students"},
             {"id": "recruitment", "label": "Recruitment & Jobs"},
             {"id": "resume", "label": "Resume & ATS AI"},
             {"id": "performance", "label": "Performance Reviews"},
@@ -78,47 +76,19 @@ def get_role_navigation(role: str) -> list:
             {"id": "performance", "label": "Performance Reviews"},
             {"id": "learning", "label": "Learning Academy"},
             {"id": "career", "label": "Career Pathways"},
+            {"id": "assessments", "label": "Skills Assessment"},
             {"id": "reports", "label": "HR Reports"},
-            {"id": "notifications", "label": "Notifications"}
-        ]
-    elif role == Role.COLLEGE_ADMIN.value:
-        return [
-            {"id": "students", "label": "Student Placement"},
-            {"id": "assessments", "label": "Campus Assessments"},
-            {"id": "resume", "label": "Resume & ATS AI"},
-            {"id": "learning", "label": "Learning Academy"},
-            {"id": "career", "label": "Career Pathways"},
-            {"id": "reports", "label": "Placement Reports"},
             {"id": "notifications", "label": "Notifications"}
         ]
     elif role == Role.EMPLOYEE.value:
         return [
             {"id": "workforce", "label": "My Profile & Goals"},
+            {"id": "assessments", "label": "Skills & Mock Interview"},
             {"id": "learning", "label": "Learning Academy"},
             {"id": "career", "label": "Career Growth"},
             {"id": "resume", "label": "Resume Optimizer"},
             {"id": "recruitment", "label": "Internal Opportunities"},
             {"id": "reports", "label": "My Career Report"},
-            {"id": "notifications", "label": "Notifications"}
-        ]
-    elif role == Role.COLLEGE_STUDENT.value:
-        return [
-            {"id": "students", "label": "Placement Launchpad"},
-            {"id": "resume", "label": "Resume & ATS AI"},
-            {"id": "assessments", "label": "Practice Tests"},
-            {"id": "learning", "label": "Skill Courses"},
-            {"id": "career", "label": "Target Career Tracks"},
-            {"id": "recruitment", "label": "Campus Placement Jobs"},
-            {"id": "reports", "label": "Career & Placement Report"},
-            {"id": "notifications", "label": "Notifications"}
-        ]
-    elif role == Role.HIGH_SCHOOL_STUDENT.value:
-        return [
-            {"id": "students", "label": "Future Pathways"},
-            {"id": "career", "label": "Career Exploration"},
-            {"id": "assessments", "label": "Interest Quiz"},
-            {"id": "learning", "label": "Foundational Skills"},
-            {"id": "reports", "label": "Career Pathway Report"},
             {"id": "notifications", "label": "Notifications"}
         ]
     else:
@@ -146,8 +116,6 @@ def main():
         render_admin_dashboard(user)
     elif active_nav == "workforce":
         render_employee_module(user)
-    elif active_nav == "students":
-        render_students_module(user)
     elif active_nav == "recruitment":
         render_recruitment_module(user)
     elif active_nav == "resume":

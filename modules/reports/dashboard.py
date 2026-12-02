@@ -9,8 +9,8 @@ from ui.components import page_header, stat_row, empty_state
 from database.session import get_db_session
 from database.models.notification import Notification
 from services.employee_service import EmployeeService
-from services.student_service import StudentService
 from services.performance_service import PerformanceService
+from services.recruitment_service import RecruitmentService
 from services.career_service import CareerService
 from services.learning_service import LearningService
 from services.report_service import ReportService
@@ -40,7 +40,7 @@ def render_notifications_module(current_user: dict):
 
 def render_reports_module(current_user: dict):
     role = current_user.get("role", "")
-    is_admin = role in [Role.SUPER_ADMIN.value, Role.HR_ADMIN.value, Role.COLLEGE_ADMIN.value]
+    is_admin = role in [Role.SUPER_ADMIN.value, Role.HR_ADMIN.value]
 
     if is_admin:
         _render_admin_reports(current_user)
@@ -49,20 +49,20 @@ def render_reports_module(current_user: dict):
 
 
 def _render_admin_reports(current_user: dict):
-    page_header("Enterprise Reports & Intelligence", "Preview datasets and generate 1-click PDF dossiers & CSV exports.", "Reporting", "blue")
+    page_header("Enterprise Reports & Intelligence", "Preview corporate datasets and download 1-click PDF dossiers & CSV exports.", "Reporting", "blue")
 
     employees = EmployeeService.get_all_employees()
-    students = StudentService.get_all_students()
     reviews = PerformanceService.get_all_reviews()
+    applications = RecruitmentService.get_applications()
 
     stat_row([
         {"title": "Workforce Records", "value": len(employees), "subtitle": "Included in Talent PDF", "icon": "users", "color": THEME["primary"]},
-        {"title": "Student Profiles", "value": len(students), "subtitle": "Included in Placement PDF", "icon": "graduation_cap", "color": THEME["success"]},
         {"title": "Performance Reviews", "value": len(reviews), "subtitle": "Appraisal evaluations", "icon": "award", "color": THEME["dark_blue"]},
+        {"title": "Candidate Pipeline", "value": len(applications), "subtitle": "Recruitment applications", "icon": "briefcase", "color": THEME["success"]},
     ])
 
     st.markdown("<div style='margin-top: 1.25rem;'></div>", unsafe_allow_html=True)
-    tab_wf, tab_pl, tab_pers = st.tabs(["📊 Workforce Talent Report", "🎓 Student Placement Report", "👤 Personal Executive Dossier"])
+    tab_wf, tab_perf, tab_pers = st.tabs(["📊 Workforce Talent Report", "📈 Performance & Recruitment Report", "👤 Personal Executive Dossier"])
 
     with tab_wf:
         st.markdown(f"""
@@ -101,42 +101,42 @@ def _render_admin_reports(current_user: dict):
             cols = [c for c in ["employee_code", "full_name", "designation", "department", "work_location", "status"] if c in df_e.columns]
             st.dataframe(df_e[cols], use_container_width=True, hide_index=True)
 
-    with tab_pl:
+    with tab_perf:
         st.markdown(f"""
         <div class="ts-card" style="border-left: 4px solid {THEME['success']};">
-            <h4 style="margin: 0 0 0.35rem 0;">Student Placement Readiness Report</h4>
-            <p style="margin: 0; color: {THEME['secondary']}; font-size: 0.9rem;">Campus placement percentages, GPA metrics, departments, and placement statuses.</p>
+            <h4 style="margin: 0 0 0.35rem 0;">Performance & Recruitment Summary Report</h4>
+            <p style="margin: 0; color: {THEME['secondary']}; font-size: 0.9rem;">Consolidated employee appraisal ratings, manager feedback, and candidate screening pipeline.</p>
         </div>
         """, unsafe_allow_html=True)
 
-        pl_pdf = ReportService.generate_students_placement_pdf(students)
-        pl_csv = ReportService.export_csv(students)
+        perf_pdf = ReportService.generate_performance_recruitment_pdf(reviews, applications)
+        perf_csv = ReportService.export_csv(reviews)
         col_p1, col_p2 = st.columns(2)
         with col_p1:
             st.download_button(
-                "⬇️ Download Placement PDF Report",
-                data=pl_pdf,
-                file_name="TalentSphere_Placement_Report.pdf",
+                "⬇️ Download Performance & Hiring PDF",
+                data=perf_pdf,
+                file_name="TalentSphere_Performance_Hiring_Report.pdf",
                 mime="application/pdf",
-                key="dl_admin_pl_pdf",
+                key="dl_admin_perf_pdf",
                 use_container_width=True,
                 type="primary",
             )
         with col_p2:
             st.download_button(
-                "⬇️ Export Students CSV",
-                data=pl_csv or "No records",
-                file_name="TalentSphere_Students.csv",
+                "⬇️ Export Performance Reviews CSV",
+                data=perf_csv or "No records",
+                file_name="TalentSphere_Reviews.csv",
                 mime="text/csv",
-                key="dl_admin_pl_csv",
+                key="dl_admin_perf_csv",
                 use_container_width=True,
             )
 
-        if students:
-            st.markdown("#### Live Report Data Preview")
-            df_s = pd.DataFrame(students)
-            cols = [c for c in ["student_id_number", "full_name", "department", "gpa", "placement_readiness_score", "placement_status"] if c in df_s.columns]
-            st.dataframe(df_s[cols], use_container_width=True, hide_index=True)
+        if reviews:
+            st.markdown("#### Live Performance Data Preview")
+            df_r = pd.DataFrame(reviews)
+            cols_r = [c for c in ["employee_name", "review_cycle", "overall_score", "reviewer_name", "status"] if c in df_r.columns]
+            st.dataframe(df_r[cols_r], use_container_width=True, hide_index=True)
 
     with tab_pers:
         _render_personal_report_section(current_user)
@@ -155,7 +155,6 @@ def _render_personal_report_section(current_user: dict):
     reviews = []
 
     emp = EmployeeService.get_employee_by_user_id(user_id)
-    student = StudentService.get_student_by_user_id(user_id)
     enrollments = LearningService.get_user_enrollments(user_id)
     career_goals = CareerService.get_career_goals(user_id)
 
@@ -168,14 +167,6 @@ def _render_personal_report_section(current_user: dict):
             {"label": "Department", "value": emp.get("department", "-")},
             {"label": "Active KPI Goals", "value": str(len(goals))},
             {"label": "Completed Reviews", "value": str(len(reviews))},
-        ])
-    elif student:
-        summary_items.extend([
-            {"label": "Student Code", "value": student.get("student_id_number", "-")},
-            {"label": "Degree Program", "value": f"{student.get('degree_program', '')} (Year {student.get('current_year', 1)})"},
-            {"label": "Department", "value": student.get("department", "-")},
-            {"label": "Placement Readiness", "value": f"{student.get('placement_readiness_score', 75.0)}%"},
-            {"label": "Placement Status", "value": student.get("placement_status", "Seeking")},
         ])
     else:
         summary_items.append({"label": "Account Status", "value": "Active Enterprise Member"})

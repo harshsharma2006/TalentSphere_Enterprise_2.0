@@ -67,7 +67,6 @@ def init_db() -> None:
     from database.models import (
         User, RoleModel, Organization, ActivityLog,
         Department, Employee, Skill, EmployeeSkill,
-        Student, StudentSkill,
         PerformanceReview, EmployeeGoal, KPI,
         JobDescription, CandidateApplication, CandidateInterview, JobMatch,
         Resume, ResumeAnalysis,

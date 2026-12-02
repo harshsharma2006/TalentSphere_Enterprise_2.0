@@ -53,7 +53,6 @@ class Skill(Base, IDMixin, TimestampMixin):
     category = Column(String(50), default="Technical") # Technical, Soft Skills, Leadership, Domain
 
     employee_skills = relationship("EmployeeSkill", back_populates="skill")
-    student_skills = relationship("StudentSkill", back_populates="skill")
 
 class EmployeeSkill(Base, IDMixin, TimestampMixin):
     """Association linking employee to skill with proficiency."""

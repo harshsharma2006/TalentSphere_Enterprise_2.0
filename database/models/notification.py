@@ -12,7 +12,7 @@ class Notification(Base, IDMixin, TimestampMixin):
 
     title = Column(String(150), nullable=False)
     message = Column(Text, nullable=False)
-    target_group = Column(String(50), default="All") # All, Employee, College Student, High School Student, Super Admin
+    target_group = Column(String(50), default="All") # All, Employee, HR Admin, Super Admin
     sender_name = Column(String(100), default="System")
 
     user_dispatches = relationship("UserNotification", back_populates="notification", cascade="all, delete-orphan")

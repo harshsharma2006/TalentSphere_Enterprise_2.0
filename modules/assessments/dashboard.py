@@ -5,7 +5,6 @@ TalentSphere Enterprise 2.0 - Technical & Aptitude Assessments Module
 import streamlit as st
 from ui.theme import THEME
 from ui.components import page_header, stat_row, metric_card, empty_state
-from services.student_service import StudentService
 from core.permissions import Role
 from ai_engine.interview_simulator import InterviewSimulator
 
@@ -52,7 +51,7 @@ SAMPLE_ASSESSMENTS = [
 ]
 
 def render_assessments_module(current_user: dict):
-    page_header("Skills & Placement Assessment Center", "Benchmark technical fundamentals, quantitative aptitude, and problem-solving readiness.", "Assessments", "blue")
+    page_header("Corporate Skills & Interview Assessment Center", "Benchmark technical fundamentals, quantitative aptitude, and mock interview readiness.", "Assessments", "blue")
 
     tab_std, tab_mock = st.tabs(["📝 Multiple Choice Assessments", "🎯 AI Interactive Mock Interview Simulator"])
 
@@ -60,7 +59,7 @@ def render_assessments_module(current_user: dict):
         stat_row([
             {"title": "Available Tests", "value": len(SAMPLE_ASSESSMENTS), "subtitle": "Core disciplines", "icon": "cpu", "color": THEME["primary"]},
             {"title": "Passing Benchmark", "value": "75%", "subtitle": "Enterprise standard", "icon": "award", "color": THEME["success"]},
-            {"title": "Placement Weight", "value": "35%", "subtitle": "Campus scorecard", "icon": "graduation_cap", "color": THEME["dark_blue"]},
+            {"title": "Competency Weight", "value": "35%", "subtitle": "Promotion & KPI scorecard", "icon": "briefcase", "color": THEME["dark_blue"]},
         ])
 
         st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
@@ -89,13 +88,6 @@ def render_assessments_module(current_user: dict):
                 st.success(f"🎉 Assessment Passed! Score: {score_percent}% ({correct}/{total} correct)")
             else:
                 st.warning(f"Assessment Completed. Score: {score_percent}% ({correct}/{total} correct). Keep practicing!")
-
-            # Update student placement score if student user
-            if current_user.get("role") in [Role.COLLEGE_STUDENT.value, Role.HIGH_SCHOOL_STUDENT.value]:
-                std = StudentService.get_student_by_user_id(current_user["id"])
-                if std:
-                    StudentService.update_placement_score(std["id"], score_percent)
-                    st.info("Your updated placement readiness score has been persisted to your campus record!")
 
     with tab_mock:
         st.subheader("🎯 Enterprise AI Mock Interview Simulator")

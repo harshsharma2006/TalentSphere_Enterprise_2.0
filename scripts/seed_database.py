@@ -1,6 +1,6 @@
 """
 Database Seeding Script for TalentSphere Enterprise 2.0.
-Provisions initial organizations, roles, verified users for all 6 personas,
+Provisions corporate organization, enterprise roles, verified demo users,
 departments, skills catalog, courses, and job specifications.
 """
 import sys
@@ -11,10 +11,9 @@ from datetime import datetime, date
 from database.session import get_db_session, init_db
 from database.models import (
     Organization, RoleModel, User, Department, Employee,
-    Student, Skill, EmployeeSkill, StudentSkill,
-    Course, JobDescription, Assessment, Notification, UserNotification,
-    EmployeeGoal, PerformanceReview, CourseEnrollment, Certification,
-    CandidateApplication, JobMatch, CareerGoal
+    Skill, EmployeeSkill, Course, JobDescription, Assessment,
+    Notification, EmployeeGoal, PerformanceReview, CourseEnrollment,
+    Certification, CandidateApplication, JobMatch, CareerGoal
 )
 from core.security import hash_password
 from core.permissions import Role
@@ -22,31 +21,43 @@ from core.logging import get_logger
 
 logger = get_logger("seeder")
 
+
 def seed_enterprise_data():
-    """Seeds initial demonstration and operational data."""
+    """Seeds initial corporate demonstration and operational data."""
     init_db()
 
     with get_db_session() as session:
-        # 1. Organizations
-        if not session.query(Organization).first():
-            org_corp = Organization(name="TalentSphere Global Corp", code="TS-CORP", org_type="Corporate")
-            org_univ = Organization(name="Apex Institute of Technology", code="APEX-UNIV", org_type="University")
-            org_hs = Organization(name="West Valley High School", code="WV-HS", org_type="High School")
-            session.add_all([org_corp, org_univ, org_hs])
-            session.flush()
-            logger.info("Organizations seeded.")
-        else:
-            org_corp = session.query(Organization).filter_by(code="TS-CORP").first()
-            org_univ = session.query(Organization).filter_by(code="APEX-UNIV").first()
-            org_hs = session.query(Organization).filter_by(code="WV-HS").first()
+        # Clean up legacy academic/school demo accounts & orgs if present
+        legacy_usernames = ["college_admin", "alex_student", "emma_hs"]
+        for uname in legacy_usernames:
+            old_u = session.query(User).filter_by(username=uname).first()
+            if old_u:
+                session.delete(old_u)
+        for old_org_code in ["APEX-UNIV", "WV-HS"]:
+            old_o = session.query(Organization).filter_by(code=old_org_code).first()
+            if old_o:
+                session.delete(old_o)
+        for old_role_name in ["College Admin", "College Student", "High School Student"]:
+            old_r = session.query(RoleModel).filter_by(name=old_role_name).first()
+            if old_r:
+                session.delete(old_r)
+        session.flush()
 
-        # 2. Roles
+        # 1. Corporate Organization
+        org_corp = session.query(Organization).filter_by(code="TS-CORP").first()
+        if not org_corp:
+            org_corp = Organization(name="TalentSphere Global Corp", code="TS-CORP", org_type="Corporate")
+            session.add(org_corp)
+            session.flush()
+            logger.info("Corporate organization seeded.")
+
+        # 2. Enterprise Roles
         for role_enum in Role:
             if not session.query(RoleModel).filter_by(name=role_enum.value).first():
                 session.add(RoleModel(name=role_enum.value, description=f"{role_enum.value} access privileges"))
         session.flush()
 
-        # 3. Standard Departments
+        # 3. Standard Corporate Departments
         depts_data = [
             ("Engineering", "ENG"),
             ("Data Science & AI", "DS"),
@@ -89,14 +100,11 @@ def seed_enterprise_data():
             else:
                 skill_entities[s_name] = existing_s
 
-        # 5. Seed Users for All 6 Roles
+        # 5. Seed Users for Corporate Enterprise Roles
         demo_users = [
-            ("superadmin", "superadmin@talentsphere.local", "SuperAdmin@2026", Role.SUPER_ADMIN.value, "Dr. Robert Vance", org_corp.id if org_corp else None),
-            ("hr_admin", "hr@talentsphere.local", "HRAdmin@2026", Role.HR_ADMIN.value, "Elena Rostova", org_corp.id if org_corp else None),
-            ("college_admin", "college@apex.edu", "CollegeAdmin@2026", Role.COLLEGE_ADMIN.value, "Dean Marcus Sterling", org_univ.id if org_univ else None),
-            ("john_employee", "john.doe@talentsphere.local", "Employee@2026", Role.EMPLOYEE.value, "John Doe", org_corp.id if org_corp else None),
-            ("alex_student", "alex@apex.edu", "Student@2026", Role.COLLEGE_STUDENT.value, "Alex Mercer", org_univ.id if org_univ else None),
-            ("emma_hs", "emma@westvalley.edu", "HighSchool@2026", Role.HIGH_SCHOOL_STUDENT.value, "Emma Watson", org_hs.id if org_hs else None)
+            ("superadmin", "superadmin@talentsphere.local", "SuperAdmin@2026", Role.SUPER_ADMIN.value, "Dr. Robert Vance", org_corp.id),
+            ("hr_admin", "hr@talentsphere.local", "HRAdmin@2026", Role.HR_ADMIN.value, "Elena Rostova", org_corp.id),
+            ("john_employee", "john.doe@talentsphere.local", "Employee@2026", Role.EMPLOYEE.value, "John Doe", org_corp.id),
         ]
 
         user_objects = {}
@@ -138,57 +146,12 @@ def seed_enterprise_data():
             session.add(emp_john)
             session.flush()
 
-            # Attach skills
             if "Python" in skill_entities:
                 session.add(EmployeeSkill(employee_id=emp_john.id, skill_id=skill_entities["Python"].id, proficiency_level="Advanced", years_experience=4.0))
             if "SQL & Databases" in skill_entities:
                 session.add(EmployeeSkill(employee_id=emp_john.id, skill_id=skill_entities["SQL & Databases"].id, proficiency_level="Advanced", years_experience=3.5))
 
-        # 7. Seed Student Profile for alex_student
-        alex_user = user_objects.get("alex_student")
-        if alex_user and not session.query(Student).filter_by(user_id=alex_user.id).first():
-            std_alex = Student(
-                user_id=alex_user.id,
-                student_code="STU-COL-2024",
-                student_type="College Student",
-                first_name="Alex",
-                last_name="Mercer",
-                email=alex_user.email,
-                institution_name="Apex Institute of Technology",
-                degree_program="B.Tech Computer Science",
-                major="Artificial Intelligence",
-                current_year=3,
-                graduation_year=2026,
-                cgpa_percentage=8.85,
-                placement_status="Seeking"
-            )
-            session.add(std_alex)
-            session.flush()
-            if "Python" in skill_entities:
-                session.add(StudentSkill(student_id=std_alex.id, skill_id=skill_entities["Python"].id, proficiency_level="Intermediate"))
-
-        # 8. Seed High School Student for emma_hs
-        emma_user = user_objects.get("emma_hs")
-        if emma_user and not session.query(Student).filter_by(user_id=emma_user.id).first():
-            std_emma = Student(
-                user_id=emma_user.id,
-                student_code="STU-HS-902",
-                student_type="High School Student",
-                first_name="Emma",
-                last_name="Watson",
-                email=emma_user.email,
-                institution_name="West Valley High School",
-                degree_program="High School Diploma",
-                major="Science & Mathematics Stream",
-                current_year=11,
-                graduation_year=2027,
-                cgpa_percentage=94.0,
-                placement_status="Eligible"
-            )
-            session.add(std_emma)
-            session.flush()
-
-        # 9. Seed Courses
+        # 7. Seed Courses
         sample_courses = [
             ("Microservices Architecture & Docker", "Technical", "Comprehensive architectural guide to building containerized backend services.", 16, "Advanced", "Docker, Kubernetes, REST APIs"),
             ("Modern Machine Learning & MLOps", "Technical", "Hands-on data pipeline modeling, training, and model serving.", 24, "Advanced", "Python, Scikit-learn, PyTorch"),
@@ -206,7 +169,7 @@ def seed_enterprise_data():
                     target_skills=c_sk
                 ))
 
-        # 10. Seed Job Descriptions
+        # 8. Seed Job Descriptions
         sample_jobs = [
             ("Lead Machine Learning Engineer", dept_entities.get("DS"), 4.0, 130000.0, 165000.0, "Python, Machine Learning, PyTorch, SQL, Docker", "Lead development of predictive models and recommendation engines."),
             ("Senior Full-Stack Developer", dept_entities.get("ENG"), 3.0, 110000.0, 140000.0, "Python, React, TypeScript, SQL, Docker", "Build enterprise customer-facing portals and scalable APIs."),
@@ -215,7 +178,7 @@ def seed_enterprise_data():
         for j_title, j_dept, j_exp, j_min, j_max, j_sk, j_desc in sample_jobs:
             if not session.query(JobDescription).filter_by(title=j_title).first():
                 session.add(JobDescription(
-                    organization_id=org_corp.id if org_corp else None,
+                    organization_id=org_corp.id,
                     title=j_title,
                     department_id=j_dept.id if j_dept else None,
                     experience_required=j_exp,
@@ -226,30 +189,28 @@ def seed_enterprise_data():
                     status="Open"
                 ))
 
-        # 11. Seed Assessments
+        # 9. Seed Assessments
         sample_assessments = [
             ("Comprehensive Aptitude & Logic Assessment", "Aptitude", 30, '{"questions": [{"q": "If 5 workers build 5 tables in 5 days, how many days for 100 workers to build 100 tables?", "options": ["5 days", "20 days", "100 days"], "answer": "5 days"}]}'),
-            ("Python Engineering Fundamentals", "Coding", 45, '{"questions": [{"q": "What is the time complexity of a dictionary key lookup in average case?", "options": ["O(1)", "O(log n)", "O(n)"], "answer": "O(1)"}]}'),
-            ("RIASEC Career Interest Inventory", "Interest", 20, '{"questions": [{"q": "Do you prefer building software or managing finances?", "options": ["Software Engineering", "Financial Analysis"], "answer": "Software Engineering"}]}')
+            ("Python Engineering Fundamentals", "Coding", 45, '{"questions": [{"q": "What is the time complexity of a dictionary key lookup in average case?", "options": ["O(1)", "O(log n)", "O(n)"], "answer": "O(1)"}]}')
         ]
         for a_title, a_type, a_dur, a_json in sample_assessments:
             if not session.query(Assessment).filter_by(title=a_title).first():
                 session.add(Assessment(title=a_title, assessment_type=a_type, duration_minutes=a_dur, questions_json=a_json))
 
-        # 12. Seed Platform Notification
+        # 10. Seed Platform Notification
         if not session.query(Notification).first():
-            n_obj = Notification(
+            session.add(Notification(
                 title="Welcome to TalentSphere Enterprise 2.0",
-                message="Your enterprise talent platform has been successfully initialized with unified multi-role access.",
+                message="Your enterprise talent management platform has been successfully initialized.",
                 target_group="All",
                 sender_name="System Administrator"
-            )
-            session.add(n_obj)
+            ))
 
-        # 13. Seed Employee Goals (Matching Screenshot 7: Automate CI/CD Deployments)
+        # 11. Seed Employee Goals
         emp_john = session.query(Employee).filter_by(employee_code="EMP-1001").first()
         if emp_john and not session.query(EmployeeGoal).filter_by(employee_id=emp_john.id).first():
-            goal_1 = EmployeeGoal(
+            session.add(EmployeeGoal(
                 employee_id=emp_john.id,
                 title="Automate CI/CD Deployments",
                 description="Migrate deployment scripts to GitHub Actions",
@@ -257,14 +218,13 @@ def seed_enterprise_data():
                 due_date=date(2026, 12, 31),
                 status="In Progress",
                 progress_pct=50
-            )
-            session.add(goal_1)
+            ))
             session.flush()
 
-        # 14. Seed Performance Reviews (Matching Screenshot 10: 6 Completed Reviews for John Doe)
+        # 12. Seed Performance Reviews
         if emp_john and not session.query(PerformanceReview).filter_by(employee_id=emp_john.id).first():
             for _ in range(6):
-                rev = PerformanceReview(
+                session.add(PerformanceReview(
                     employee_id=emp_john.id,
                     reviewer_name="Engineering Manager",
                     review_period="2026 Mid-Year Review",
@@ -274,13 +234,11 @@ def seed_enterprise_data():
                     communication_rating=4.8,
                     achievements="Delivered microservices migration ahead of schedule with 99.9% uptime.",
                     growth_areas="Expand mentoring of junior developers in cloud infrastructure."
-                )
-                session.add(rev)
+                ))
             session.flush()
 
-        # 15. Seed Course Enrollment & Certification for John Doe (Matching Screenshot 5)
+        # 13. Seed Course Enrollment & Certification for John Doe
         course_docker = session.query(Course).filter_by(title="Microservices Architecture & Docker").first()
-        john_user = session.query(User).filter_by(username="john_employee").first()
         if john_user and course_docker and not session.query(CourseEnrollment).filter_by(user_id=john_user.id, course_id=course_docker.id).first():
             enr = CourseEnrollment(
                 course_id=course_docker.id,
@@ -293,16 +251,15 @@ def seed_enterprise_data():
             session.add(enr)
             session.flush()
 
-            cert = Certification(
+            session.add(Certification(
                 enrollment_id=enr.id,
                 certificate_code="CERT-DOCKER-2026-001",
                 certificate_name="Certified Microservices Architect",
                 issued_date=datetime(2026, 3, 20, 16, 30)
-            )
-            session.add(cert)
+            ))
             session.flush()
 
-        # 16. Seed Candidate Application & Job Match (Matching Screenshot 4: Candidate Pipeline)
+        # 14. Seed Candidate Application & Job Match
         job_hr = session.query(JobDescription).filter_by(title="Associate Talent Acquisition Specialist").first()
         if job_hr and not session.query(CandidateApplication).filter_by(candidate_email="john.doe@talentsphere.local").first():
             cand_app = CandidateApplication(
@@ -319,28 +276,27 @@ def seed_enterprise_data():
             session.add(cand_app)
             session.flush()
 
-            match_record = JobMatch(
+            session.add(JobMatch(
                 job_id=job_hr.id,
                 application_id=cand_app.id,
                 match_score=88.0,
                 matched_skills="Communication, Sourcing, Interviewing"
-            )
-            session.add(match_record)
+            ))
             session.flush()
 
-        # 17. Seed Career Goal for John Doe (Matching Screenshot 6)
+        # 15. Seed Career Goal for John Doe
         if john_user and not session.query(CareerGoal).filter_by(user_id=john_user.id).first():
-            cg = CareerGoal(
+            session.add(CareerGoal(
                 user_id=john_user.id,
                 target_role="Senior Cloud DevOps Engineer",
                 timeline="12 Months",
                 career_statement="Transition into infrastructure leadership and containerization.",
                 readiness_score=78.5
-            )
-            session.add(cg)
+            ))
             session.flush()
 
     logger.info("Enterprise database seeding completed successfully.")
+
 
 if __name__ == "__main__":
     seed_enterprise_data()

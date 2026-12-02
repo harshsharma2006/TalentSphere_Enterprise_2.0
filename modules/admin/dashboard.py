@@ -10,7 +10,7 @@ from ui.theme import THEME
 from ui.components import page_header, stat_row, metric_card, empty_state, badge
 from services.auth_service import AuthService
 from services.employee_service import EmployeeService
-from services.student_service import StudentService
+from services.recruitment_service import RecruitmentService
 from database.session import get_db_session
 from database.models.user import User, Organization, ActivityLog
 from core.permissions import Role
@@ -20,7 +20,7 @@ def render_admin_dashboard(current_user: dict):
 
     users = AuthService.list_users()
     employees = EmployeeService.get_all_employees()
-    students = StudentService.get_all_students()
+    open_jobs = RecruitmentService.get_all_jobs(status="OPEN")
 
     with get_db_session() as db:
         org_count = db.query(Organization).count()
@@ -28,10 +28,10 @@ def render_admin_dashboard(current_user: dict):
 
     # Metric Row
     stat_row([
-        {"title": "Total Users", "value": len(users), "subtitle": "All system accounts", "icon": "users", "color": THEME["primary"]},
+        {"title": "Total Users", "value": len(users), "subtitle": "Enterprise accounts", "icon": "users", "color": THEME["primary"]},
         {"title": "Active Employees", "value": len(employees), "subtitle": "Corporate staff", "icon": "briefcase", "color": THEME["dark_blue"]},
-        {"title": "Enrolled Students", "value": len(students), "subtitle": "Higher Ed & K-12", "icon": "graduation_cap", "color": THEME["success"]},
-        {"title": "Tenants / Orgs", "value": org_count, "subtitle": "Active organizations", "icon": "shield_check", "color": THEME["warning"]},
+        {"title": "Open Requisitions", "value": len(open_jobs), "subtitle": "Active hiring roles", "icon": "award", "color": THEME["success"]},
+        {"title": "Organizations", "value": org_count, "subtitle": "Corporate tenants", "icon": "shield_check", "color": THEME["warning"]},
     ])
 
     st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)

@@ -7,12 +7,12 @@ from sqlalchemy.orm import relationship
 from database.base import Base, TimestampMixin, IDMixin
 
 class Organization(Base, IDMixin, TimestampMixin):
-    """Corporate company, college institution, or school district."""
+    """Corporate company or enterprise tenant."""
     __tablename__ = "organizations"
 
     name = Column(String(150), nullable=False)
     code = Column(String(50), unique=True, nullable=False, index=True)
-    org_type = Column(String(50), default="Corporate") # Corporate, University, High School
+    org_type = Column(String(50), default="Corporate")
     is_active = Column(Boolean, default=True)
 
     users = relationship("User", back_populates="organization", cascade="all, delete-orphan")
@@ -26,14 +26,14 @@ class RoleModel(Base, IDMixin, TimestampMixin):
     description = Column(String(255), nullable=True)
 
 class User(Base, IDMixin, TimestampMixin):
-    """User account entity supporting all 6 enterprise roles."""
+    """User account entity supporting enterprise roles."""
     __tablename__ = "users"
 
     email = Column(String(120), unique=True, nullable=False, index=True)
     username = Column(String(60), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     full_name = Column(String(120), nullable=True)
-    role = Column(String(50), nullable=False, default="Employee", index=True) # Super Admin, HR Admin, College Admin, Employee, College Student, High School Student
+    role = Column(String(50), nullable=False, default="Employee", index=True) # Super Admin, HR Admin, Employee
     organization_id = Column(Integer, ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True)
     is_active = Column(Boolean, default=True)
     must_change_password = Column(Boolean, default=False)
@@ -41,7 +41,6 @@ class User(Base, IDMixin, TimestampMixin):
 
     organization = relationship("Organization", back_populates="users")
     employee_profile = relationship("Employee", back_populates="user", uselist=False, cascade="all, delete-orphan")
-    student_profile = relationship("Student", back_populates="user", uselist=False, cascade="all, delete-orphan")
     activity_logs = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
     notifications = relationship("UserNotification", back_populates="user", cascade="all, delete-orphan")
     career_goals = relationship("CareerGoal", back_populates="user", cascade="all, delete-orphan")
